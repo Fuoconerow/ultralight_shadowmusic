@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/playlists_main"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Intestazione come la Home: titolo bianco e, a destra, "+" nel cerchio -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="10dp">
+
+            <TextView
+                style="@style/TabTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/playlists_title" />
+
+            <ImageButton
+                android:id="@+id/playlists_new"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_circle_outline"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_add"
+                android:tint="@color/lime"
+                android:contentDescription="@string/new_playlist" />
+        </LinearLayout>
+
+        <ListView
+            android:id="@+id/playlists_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:listSelector="@android:color/transparent"
+            android:scrollbars="none" />
+    </LinearLayout>
+
+    <!-- Dettaglio di una playlist, sopra l'elenco -->
+    <include
+        android:id="@+id/playlist_detail"
+        layout="@layout/playlist_view"
+        android:visibility="gone" />
+</FrameLayout>

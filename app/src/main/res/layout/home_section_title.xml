@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Titolo di sezione della Home creato da codice ("Mood e momenti", "Generi") -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/HomeSectionTitle"
+    android:paddingTop="28dp" />

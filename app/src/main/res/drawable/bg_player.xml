@@ -1,0 +1,18 @@
+<!-- Sfondo del player: scuro con un grande alone lime dietro la copertina -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="@color/bg" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0.3"
+                android:gradientRadius="460dp"
+                android:startColor="#38C6F432"
+                android:centerColor="#12C6F432"
+                android:endColor="#000B0D0A" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Molte radio trasmettono ancora in http (Rai Radio 1, Radio 105, Radio 24…): senza questo
+  permesso il lettore non può aprirle. Le richieste dell'app a YouTube restano tutte https.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

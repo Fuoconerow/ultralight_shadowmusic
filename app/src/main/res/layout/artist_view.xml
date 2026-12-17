@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pagina artista -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="true">
+
+    <ScrollView
+        android:id="@+id/artist_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="280dp">
+
+                <!-- La foto sfuma in trasparenza: sotto si vede lo sfondo dell'app -->
+                <com.fuoconerow.shadowmusic.ui.FadeImageView
+                    android:id="@+id/artist_banner"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:importantForAccessibility="no" />
+
+
+                <TextView
+                    android:id="@+id/artist_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/text"
+                    android:textSize="34sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="8dp">
+
+                <!-- Un solo pulsante, come nei Preferiti: casuale sui brani più ascoltati -->
+                <TextView
+                    android:id="@+id/artist_shuffle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_pill_lime"
+                    android:drawableStart="@drawable/ic_shuffle"
+                    android:drawableTint="@color/lime"
+                    android:drawablePadding="10dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="26dp"
+                    android:gravity="center"
+                    android:text="@string/shuffle_play"
+                    android:textColor="@color/text"
+                    android:textSize="15sp" />
+
+                <!-- artista tra i preferiti -->
+                <ImageButton
+                    android:id="@+id/artist_fav"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_circle_outline"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_favorite_border"
+                    android:contentDescription="@string/artist_fav" />
+            </LinearLayout>
+
+            <!-- "Brani più ascoltati" e, a destra, "Mostra altri" (elenco completo) -->
+            <LinearLayout
+                android:id="@+id/artist_top_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.fuoconerow.shadowmusic.ui.GradientTextView
+                    style="@style/SectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:text="@string/top_songs" />
+
+                <TextView
+                    android:id="@+id/artist_top_more"
+                    style="@style/ShowMore"
+                    android:layout_marginEnd="16dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/artist_top"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Album, Singoli ed EP, artisti simili (aggiunti in codice) -->
+            <LinearLayout
+                android:id="@+id/artist_sections"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <com.fuoconerow.shadowmusic.ui.GradientTextView
+                android:id="@+id/artist_bio_title"
+                style="@style/SectionTitle"
+                android:text="@string/about" />
+
+            <TextView
+                android:id="@+id/artist_bio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:ellipsize="end"
+                android:maxLines="4"
+                android:lineSpacingMultiplier="1.15"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/artist_bio_more"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/more"
+                android:textColor="@color/lime"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <ImageButton
+        android:id="@+id/artist_back"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_margin="12dp"
+        android:background="@drawable/bg_round_dark"
+        android:src="@drawable/ic_back"
+        android:tint="@color/text"
+        android:contentDescription="@string/back" />
+
+    <ProgressBar
+        android:id="@+id/artist_loading"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/lime" />
+
+    <TextView
+        android:id="@+id/artist_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:padding="32dp"
+        android:text="@string/net_error"
+        android:textColor="@color/text_dim"
+        android:visibility="gone" />
+</FrameLayout>

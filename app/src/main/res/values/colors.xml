@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lime">#C6F432</color>
+    <color name="lime_light">#C6F432</color>
+    <color name="lime_dark">#6A9410</color>
+    <color name="bg">#0B0D0A</color>
+    <color name="surface">#171A1C</color>
+    <color name="divider">#1F2325</color>
+    <color name="text">#F2F4F0</color>
+    <color name="text_dim">#8A8F8C</color>
+</resources>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Intestazione della lista risultati: riga degli artisti, riga degli album, poi titolo "Brani" -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Artisti, poi album: una riga ciascuno, al massimo 4 elementi larghi 1/4 di schermo -->
+    <LinearLayout
+        android:id="@+id/collections"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <LinearLayout
+            android:id="@+id/artists_col"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- titolo e, a destra, "Mostra altri" (sulla stessa linea di base) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/HomeSectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:maxLines="1"
+                    android:drawableStart="@drawable/ic_person"
+                    android:text="@string/section_artists" />
+
+                <TextView
+                    android:id="@+id/artists_more"
+                    style="@style/ShowMore" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/artists_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/albums_col"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- titolo e, a destra, "Mostra altri" (sulla stessa linea di base) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/HomeSectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:maxLines="1"
+                    android:drawableStart="@drawable/ic_album"
+                    android:text="@string/section_albums" />
+
+                <TextView
+                    android:id="@+id/albums_more"
+                    style="@style/ShowMore" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/albums_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/songs_title"
+        style="@style/HomeSectionTitle"
+        android:drawableStart="@drawable/ic_music_note"
+        android:text="@string/section_songs" />
+</LinearLayout>

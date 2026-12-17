@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player completo: swipe giù = riduce, swipe su = coda -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/full"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_player"
+    android:clipChildren="false"
+    android:clickable="true"
+    android:focusable="false"
+    android:visibility="gone">
+
+    <com.fuoconerow.shadowmusic.ui.VerticalSwipeLayout
+        android:id="@+id/full_main"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp">
+
+        <!-- In alto: riduci e altre opzioni negli angoli; "Riproduzione da …" più in basso, sotto di loro -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-12dp"
+            android:layout_marginEnd="-12dp"
+            android:layout_marginTop="8dp">
+
+            <ImageButton
+                android:id="@+id/full_close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|start"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_expand_more"
+                android:tint="@color/text"
+                android:contentDescription="@string/minimize" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:layout_marginStart="48dp"
+                android:layout_marginEnd="48dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="@string/playing_from"
+                    android:textAllCaps="true"
+                    android:textColor="@color/text_dim"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/full_source"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/full_more"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|end"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_more_vert"
+                android:tint="@color/text"
+                android:contentDescription="@string/more_options" />
+        </FrameLayout>
+
+        <!-- Copertina con alone neon lime (un po' più piccola) -->
+        <com.fuoconerow.shadowmusic.ui.NeonFrame
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:layout_marginTop="28dp">
+
+            <com.fuoconerow.shadowmusic.ui.SquareImageView
+                android:id="@+id/full_cover"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_cover"
+                android:scaleType="centerCrop"
+                android:importantForAccessibility="no" />
+        </com.fuoconerow.shadowmusic.ui.NeonFrame>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="34dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/full_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/text"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/full_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_dim"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/full_add"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_playlist_add"
+                android:tint="@color/text"
+                android:contentDescription="@string/add_to_playlist" />
+
+            <ImageButton
+                android:id="@+id/full_star"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_star_border"
+                android:contentDescription="@string/fast_picks" />
+
+            <ImageButton
+                android:id="@+id/full_heart"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="-10dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_favorite_border"
+                android:contentDescription="@string/tab_favorites" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/full_seek"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:layout_marginStart="-16dp"
+            android:layout_marginEnd="-16dp"
+            android:progressTint="@color/lime"
+            android:thumbTint="@color/lime"
+            android:secondaryProgressTint="@color/text_dim"
+            android:progressBackgroundTint="@color/divider" />
+
+        <FrameLayout
+            android:id="@+id/full_times"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/full_pos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/full_dur"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginStart="-12dp"
+            android:layout_marginEnd="-12dp"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <ImageButton
+                android:id="@+id/full_shuffle"
+                style="@style/PlayerSmallButton"
+                android:src="@drawable/ic_shuffle"
+                android:contentDescription="@string/shuffle" />
+
+            <ImageButton
+                android:id="@+id/full_repeat"
+                style="@style/PlayerSmallButton"
+                android:src="@drawable/ic_repeat"
+                android:contentDescription="@string/repeat" />
+
+            <ImageButton
+                android:id="@+id/full_prev"
+                style="@style/PlayerSmallButton"
+                android:src="@drawable/ic_prev"
+                android:contentDescription="@string/previous" />
+
+            <com.fuoconerow.shadowmusic.ui.PlayRingView
+                android:id="@+id/full_play"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:contentDescription="@string/play" />
+
+            <ImageButton
+                android:id="@+id/full_next"
+                style="@style/PlayerSmallButton"
+                android:src="@drawable/ic_next"
+                android:contentDescription="@string/next" />
+
+            <ImageButton
+                android:id="@+id/full_album"
+                style="@style/PlayerSmallButton"
+                android:src="@drawable/ic_album"
+                android:contentDescription="@string/go_album" />
+
+            <ImageButton
+                android:id="@+id/full_artist_btn"
+                style="@style/PlayerSmallButton"
+                android:src="@drawable/ic_person"
+                android:contentDescription="@string/go_artist" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/full_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:textColor="@color/text_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Maniglia della coda: tocco o swipe su -->
+        <LinearLayout
+            android:id="@+id/full_queue_handle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:background="?android:attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_expand_less"
+                android:tint="@color/text_dim"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/full_next_up"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/up_next"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </com.fuoconerow.shadowmusic.ui.VerticalSwipeLayout>
+
+    <!-- Coda di ascolto -->
+    <com.fuoconerow.shadowmusic.ui.VerticalSwipeLayout
+        android:id="@+id/queue"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@color/bg"
+        android:visibility="gone">
+
+        <com.fuoconerow.shadowmusic.ui.VerticalSwipeLayout
+            android:id="@+id/queue_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <ImageButton
+                android:id="@+id/queue_close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_expand_more"
+                android:tint="@color/text"
+                android:contentDescription="@string/minimize" />
+
+            <com.fuoconerow.shadowmusic.ui.GradientTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/up_next"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </com.fuoconerow.shadowmusic.ui.VerticalSwipeLayout>
+
+        <com.fuoconerow.shadowmusic.ui.DragSortListView
+            android:id="@+id/queue_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:listSelector="@android:color/transparent"
+            android:scrollbars="none" />
+    </com.fuoconerow.shadowmusic.ui.VerticalSwipeLayout>
+</FrameLayout>
