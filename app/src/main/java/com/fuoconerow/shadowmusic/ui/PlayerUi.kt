@@ -220,7 +220,9 @@ class PlayerUi(root: View) {
     fun open() {
         if (Playback.current == null || full.visibility == View.VISIBLE) return
         full.visibility = View.VISIBLE
-        full.translationY = full.height.toFloat().coerceAtLeast(1f)
+        // la prima volta il player non è ancora stato misurato (altezza 0): si usa quella dello schermo
+        val h = full.height.takeIf { it > 0 } ?: (full.parent as View).height
+        full.translationY = h.toFloat().coerceAtLeast(1f)
         full.animate().translationY(0f).setDuration(ANIM).start()
         startTicker()
     }

@@ -252,8 +252,12 @@ class HomeScreen(
         fillGrid(fastRow, picks) { index ->
             // il brano scelto, poi brani a tema (la sua coda automatica) in ordine casuale.
             // Per ascoltare i Fast Picks come scaletta si apre la playlist Fast Picks.
+            // prima il player a schermo intero, poi il cambio brano
+            // (appena aperta l'app non c'è ancora un brano: allora prima il brano)
+            val empty = Playback.current == null
+            if (!empty) onPlay()
             Playback.playRadioShuffled(picks[index], Library.fast.name)
-            onPlay()
+            if (empty) onPlay()
         }
     }
 

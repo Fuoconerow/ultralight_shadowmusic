@@ -130,7 +130,10 @@ object Playback {
         // Prima si mostra il nuovo brano (il player si apre subito, fluido), poi il lavoro
         // pesante del caricamento parte a animazione finita: il brano vecchio si ferma subito.
         val gen = ++generation
-        release()
+        // solo pausa, immediata: liberare il lettore può costare decimi di secondo e
+        // bloccherebbe l'apertura del player. Lo libera load() poco dopo.
+        runCatching { player?.pause() }
+        prepared = false
         state = State.LOADING
         error = null
         changed()
