@@ -127,8 +127,18 @@ object Playback {
         // modalità casuale già attiva: i brani della radio arriveranno mescolati
         shuffle = true
         unshuffled = listOf(song)
-        load()
-        fetchRadio(song)
+        // Prima si mostra il nuovo brano (il player si apre subito, fluido), poi il lavoro
+        // pesante del caricamento parte a animazione finita: il brano vecchio si ferma subito.
+        val gen = ++generation
+        release()
+        state = State.LOADING
+        error = null
+        changed()
+        Net.main.postDelayed({
+            if (gen != generation) return@postDelayed
+            load()
+            fetchRadio(song)
+        }, START_DELAY_MS)
     }
 
     /**
@@ -225,6 +235,17 @@ object Playback {
         saveEpisodePosition() // in pausa si salva subito dove si è arrivati
         resumeOnFocusGain = false
         resumeAfterSeek = false
+        if (state == State.LOADING) {
+            // Pausa mentre carica (es. rete debole in auto): il caricamento si annulla e il
+            // comando funziona sempre. Prima restava "bloccato" su LOADING e play/pausa da
+            // volante e notifica venivano ignorati finché non si cambiava brano.
+            generation++
+            Net.main.removeCallbacks(loadWatchdog)
+            release()
+            state = State.PAUSED
+            changed()
+            return
+        }
         if (state == State.PLAYING) {
             player?.pause()
             state = State.PAUSED
@@ -236,7 +257,8 @@ object Playback {
     fun resume() {
         when {
             current == null || state == State.LOADING -> return
-            !prepared -> load() // es. dopo un errore o dopo stop()
+            // es. dopo un errore, dopo stop() o messo in pausa mentre caricava: si ricarica
+            !prepared -> load(resumeAt = pendingSeek)
             prepared && state != State.PLAYING -> {
                 if (!requestFocus()) return
                 player?.start()
@@ -289,11 +311,13 @@ object Playback {
     private fun load(resumeAt: Int = 0) {
         val song = current ?: return
         if (song.videoId != retriedSong) retriedSong = null
+        autoAdvancing = false
         pendingSeek = resumeAt
         val gen = ++generation
         release()
         state = State.LOADING
         error = null
+        armWatchdog(gen)
         changed()
         PlayerService.start(app)
         if (song.isSong) Library.played(song) // radio ed episodi non vanno in Recently played
@@ -359,6 +383,7 @@ object Playback {
         mp.setOnPreparedListener {
             if (gen != generation) return@setOnPreparedListener
             prepared = true
+            Net.main.removeCallbacks(loadWatchdog)
             if (pendingSeek > 0) it.seekTo(pendingSeek.toLong(), MediaPlayer.SEEK_CLOSEST)
             pendingSeek = 0
             tick()
@@ -416,7 +441,11 @@ object Playback {
             // brano non disponibile: inutile riprovare, si passa al successivo
             e is YtMusic.UnplayableException -> {
                 error = "Brano non disponibile" + if (index < queue.size - 1) ": passo al successivo" else ""
-                Net.main.postDelayed({ if (gen == generation && index < queue.size - 1) next() }, 1500)
+                autoAdvancing = index < queue.size - 1
+                Net.main.postDelayed({
+                    autoAdvancing = false
+                    if (gen == generation && index < queue.size - 1) next() else changed()
+                }, 1500)
             }
             // rete instabile o download interrotto: un nuovo tentativo automatico, dal punto in cui era
             song != null && retriedSong != song.videoId -> {
@@ -429,6 +458,32 @@ object Playback {
         }
         changed()
     }
+
+    /**
+     * Caricamento bloccato (rete che sparisce a metà, server che non risponde): oltre
+     * [LOAD_TIMEOUT_MS] si considera fallito, così scatta il nuovo tentativo automatico
+     * invece di restare fermi per sempre con i comandi che non rispondono.
+     */
+    private var watchdogGen = 0
+    private val loadWatchdog = Runnable {
+        if (watchdogGen == generation && state == State.LOADING && !prepared) {
+            fail(watchdogGen, IOException("Caricamento troppo lento"))
+        }
+    }
+
+    private fun armWatchdog(gen: Int) {
+        watchdogGen = gen
+        Net.main.removeCallbacks(loadWatchdog)
+        Net.main.postDelayed(loadWatchdog, LOAD_TIMEOUT_MS)
+    }
+
+    /**
+     * Un passaggio automatico è in arrivo (salto del brano non disponibile): il servizio
+     * deve restare in primo piano, perché da background Android non gli permette di
+     * tornarci e il telefono congelerebbe l'app a metà.
+     */
+    var autoAdvancing = false
+        private set
 
     /** Brano per cui è già stato fatto il nuovo tentativo automatico (uno solo per brano). */
     private var retriedSong: String? = null
@@ -562,6 +617,9 @@ object Playback {
     }
 
     private const val PREFETCH_MS = 20_000
+    private const val LOAD_TIMEOUT_MS = 20_000L
+    /** Attesa prima di caricare un Fast Pick: il tempo dell'animazione di apertura del player. */
+    private const val START_DELAY_MS = 280L
 
     private val ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)

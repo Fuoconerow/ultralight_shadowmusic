@@ -233,7 +233,8 @@ class PlayerService : MediaBrowserService() {
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
 
-        if (playing || state == Playback.State.LOADING) {
+        // anche durante un salto automatico: perso il primo piano, da background non si riprende
+        if (playing || state == Playback.State.LOADING || Playback.autoAdvancing) {
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
                     startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
