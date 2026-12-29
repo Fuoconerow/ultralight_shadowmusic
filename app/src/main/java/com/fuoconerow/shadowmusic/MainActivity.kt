@@ -107,7 +107,9 @@ class MainActivity : Activity() {
             onArtistClick = { details.openArtist(it) })
             .bind(Library.favorites)
         playlists = PlaylistsScreen(pager.page(1), onPlay = openPlayer)
-        shows = ShowsScreen(pager.page(3), onPlay = openPlayer, onPodcastClick = { details.openPodcast(it) })
+        shows = ShowsScreen(pager.page(3), onPlay = openPlayer, onPodcastClick = { details.openPodcast(it) },
+            onPickAudiobook = { startActivityForResult(it, REQUEST_AUDIOBOOK) },
+            onOpenAudiobook = details::openAudiobook)
         settingsScreen = SettingsScreen(pager.page(4), onExport = { exportAll() }, onImport = { pickImportFolder() })
         buildBottomBar(findViewById(R.id.bottom_bar))
 
@@ -446,6 +448,10 @@ class MainActivity : Activity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_AUDIOBOOK) {
+            if (resultCode == RESULT_OK && data != null) shows.importAudiobook(data)
+            return
+        }
         if (requestCode == REQUEST_EXPORT) {
             data?.data?.takeIf { resultCode == RESULT_OK }?.let(::exportTo)
             return
@@ -467,6 +473,7 @@ class MainActivity : Activity() {
         const val REQUEST_VOICE = 7
         const val REQUEST_IMPORT = 8
         const val REQUEST_EXPORT = 9
+        const val REQUEST_AUDIOBOOK = 10
         const val KEY_PAGE = "page"
         const val PLAYLISTS_INDEX = 1
     }

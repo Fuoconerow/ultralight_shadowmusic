@@ -13,9 +13,10 @@
     <string name="favorites_empty">Tocca ♡ nel player per aggiungere brani ai preferiti</string>
     <string name="playlists_title">Playlist</string>
     <string name="playlists_empty">Nessuna playlist</string>
-    <string name="radio_title">Radio &amp; Podcast</string>
+    <string name="radio_title">Ascolta</string>
     <string name="tab_radio_only">Radio</string>
     <string name="tab_podcast">Podcast</string>
+    <string name="tab_audiobooks">Audiolibri</string>
     <string name="radio_hint">Cerca una radio…</string>
     <string name="podcast_hint">Cerca un podcast…</string>
     <string name="radio_mine">Le tue radio</string>
@@ -194,4 +195,10 @@ Playlist: %3$d</string>
     <string name="show_more">Mostra altri</string>
     <string name="playing_from">Riproduzione da</string>
     <string name="more_options">Altre opzioni</string>
+    <string name="audiobooks_start">Ascolta</string>
+    <string name="audiobooks_listen">Riprendi ascolto</string>
+    <string name="audiobooks_remove">Rimuovi</string>
+    <string name="audiobooks_remove_confirm">Rimuovere questo audiolibro dalla libreria?</string>
+    <string name="audiobooks_next">Prossimo capitolo</string>
+    <string name="audiobooks_chapters">%d capitoli</string>
 </resources>

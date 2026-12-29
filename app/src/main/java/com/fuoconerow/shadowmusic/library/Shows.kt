@@ -16,6 +16,7 @@ import java.util.concurrent.Executors
  */
 object Shows {
     private lateinit var file: File
+    private lateinit var bookProgress: android.content.SharedPreferences
     private val writer = Executors.newSingleThreadExecutor()
     private val listeners = ArrayList<() -> Unit>()
 
@@ -42,6 +43,7 @@ object Shows {
     fun init(context: Context) {
         if (::file.isInitialized) return
         file = File(context.filesDir, "shows.json")
+        bookProgress = context.getSharedPreferences("audiobook_chapters", Context.MODE_PRIVATE)
         runCatching {
             val o = JSONObject(file.readText())
             o.optJSONArray("stations")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { stations.add(Song.fromJson(it)) } }
@@ -137,6 +139,12 @@ object Shows {
     // ---- Dove si è fermato ogni episodio ----
 
     /** Posizione da cui ripartire (0 se mai ascoltato o già finito). */
+    fun lastAudiobookChapter(bookId: String): String? = bookProgress.getString(bookId, null)
+
+    fun noteAudiobookChapter(bookId: String, chapterId: String) {
+        bookProgress.edit().putString(bookId, chapterId).apply()
+    }
+
     fun resumeAt(videoId: String): Int = (progress[videoId] ?: 0).coerceAtLeast(0).toInt()
 
     /** true se l'episodio è stato almeno iniziato. */
@@ -167,14 +175,14 @@ object Shows {
     private var lastSave = 0L
 
     /** Chiamato durante l'ascolto: salva al massimo ogni 10 s (e sempre a fine episodio). */
-    fun savePosition(videoId: String, positionMs: Int, durationMs: Int) {
+    fun savePosition(videoId: String, positionMs: Int, durationMs: Int, completed: Boolean = false, flush: Boolean = false) {
         // già segnato come ascoltato (anche a mano, mentre suona): resta così finché non lo si toglie
         if (progress[videoId] == -1L) return
         // negli ultimi 30 s l'episodio conta come finito: la prossima volta riparte da capo
-        val done = durationMs > 0 && positionMs >= durationMs - 30_000
+        val done = completed || (durationMs > 0 && positionMs >= durationMs - 30_000)
         progress[videoId] = if (done) -1 else positionMs.toLong()
         val now = System.currentTimeMillis()
-        if (done || now - lastSave > 10_000) {
+        if (done || flush || now - lastSave > 10_000) {
             lastSave = now
             save()
         }

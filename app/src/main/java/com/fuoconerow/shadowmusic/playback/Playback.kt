@@ -194,6 +194,7 @@ object Playback {
     }
 
     private fun setQueue(songs: List<Song>, start: Int, source: String?) {
+        saveAudiobookPosition()
         this.source = source
         radioSeed = null
         shuffle = false
@@ -206,6 +207,7 @@ object Playback {
 
     fun playAt(i: Int) {
         if (i !in queue.indices) return
+        saveAudiobookPosition()
         index = i
         load()
     }
@@ -235,7 +237,7 @@ object Playback {
     fun toggle() = if (state == State.PLAYING) pause() else resume()
 
     fun pause() {
-        saveEpisodePosition() // in pausa si salva subito dove si è arrivati
+        saveEpisodePosition(force = true) // in pausa si salva subito dove si è arrivati
         resumeOnFocusGain = false
         resumeAfterSeek = false
         if (state == State.LOADING) {
@@ -294,6 +296,7 @@ object Playback {
 
     /** Ferma tutto e libera le risorse (la coda resta). */
     fun stop() {
+        saveAudiobookPosition()
         RadioMeta.stop()
         generation++
         cancelPrefetch()
@@ -341,7 +344,24 @@ object Playback {
         val mp3 = song.url
         if (song.isEpisode && mp3 != null) {
             cancelPrefetch()
-            prepare(gen) { it.setDataSource(mp3) }
+            val uri = android.net.Uri.parse(mp3)
+            if (uri.scheme == "content") {
+                Net.io.execute {
+                    val opened = runCatching {
+                        app.contentResolver.openAssetFileDescriptor(uri, "r")
+                            ?: throw IOException("File audio non disponibile")
+                    }
+                    Net.main.post {
+                        opened.onSuccess { descriptor ->
+                            descriptor.use {
+                                if (gen == generation) prepare(gen) { player -> player.setDataSource(it) }
+                            }
+                        }.onFailure { fail(gen, it) }
+                    }
+                }
+            } else {
+                prepare(gen) { it.setDataSource(mp3) }
+            }
             return
         }
 
@@ -386,6 +406,9 @@ object Playback {
         mp.setOnPreparedListener {
             if (gen != generation) return@setOnPreparedListener
             prepared = true
+            current?.takeIf { it.isAudiobook }?.let { chapter ->
+                chapter.albumId?.let { Shows.noteAudiobookChapter(it, chapter.videoId) }
+            }
             Net.main.removeCallbacks(loadWatchdog)
             if (pendingSeek > 0) it.seekTo(pendingSeek.toLong(), MediaPlayer.SEEK_CLOSEST)
             pendingSeek = 0
@@ -406,7 +429,7 @@ object Playback {
         }
         mp.setOnCompletionListener {
             if (gen != generation) return@setOnCompletionListener
-            current?.takeIf { it.isEpisode }?.let { Shows.savePosition(it.videoId, duration, duration) }
+            current?.takeIf { it.isEpisode }?.let { Shows.savePosition(it.videoId, duration, duration, completed = it.isAudiobook) }
             if (repeat == Repeat.ONE) {
                 // il brano riparte una volta sola, poi la ripetizione si spegne da sola
                 repeat = Repeat.OFF
@@ -517,9 +540,17 @@ object Playback {
     private val ticker = Runnable { tick() }
 
     /** Episodio in ascolto: ricorda il punto (salvato al massimo ogni 10 s). */
-    private fun saveEpisodePosition() {
+    private fun saveAudiobookPosition() {
+        if (current?.isAudiobook == true) saveEpisodePosition(force = true)
+    }
+
+    private fun saveEpisodePosition(force: Boolean = false) {
         val song = current ?: return
-        if (song.isEpisode && prepared && state == State.PLAYING) Shows.savePosition(song.videoId, position, duration)
+        if (!song.isEpisode || !prepared || state != State.PLAYING) return
+        Shows.savePosition(
+            song.videoId, position, if (song.isAudiobook) 0 else duration,
+            flush = force && song.isAudiobook,
+        )
     }
 
     /** Controllo una volta al secondo: a 20 s dalla fine inizia a scaricare il prossimo. */

@@ -160,6 +160,7 @@ class PlayerUi(root: View) {
         artistBtn.setOnClickListener(goArtist)
         albumBtn.setOnClickListener {
             val song = Playback.current ?: return@setOnClickListener
+            if (song.isAudiobook) return@setOnClickListener
             song.albumId?.let { id ->
                 close()
                 if (song.isEpisode) onPodcastClick?.invoke(id) else onAlbumClick?.invoke(id)

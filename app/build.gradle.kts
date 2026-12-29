@@ -11,8 +11,8 @@ android {
         applicationId = "com.fuoconerow.shadowmusic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.2"
     }
 
     // Conserva la firma degli APK esistenti anche compilando da un altro PC.

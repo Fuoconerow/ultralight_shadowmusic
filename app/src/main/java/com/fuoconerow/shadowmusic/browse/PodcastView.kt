@@ -32,7 +32,13 @@ import com.fuoconerow.shadowmusic.playback.Playback
  *   (quello lasciato a metà, o quello dopo l'ultimo finito).
  * - "Ultimi usciti": come su YouTube; arrivati in fondo si caricano gli altri.
  */
-class PodcastView(private val root: View, page: PodcastPage, private val onPlay: () -> Unit) {
+class PodcastView(
+    private val root: View,
+    page: PodcastPage,
+    private val onPlay: () -> Unit,
+    private val audiobook: Boolean = false,
+    private val onRemove: (() -> Unit)? = null,
+) {
     private val context = root.context
     private val inflater = LayoutInflater.from(context)
     private val podcast = page.podcast
@@ -73,7 +79,8 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
             v.findViewById<TextView>(R.id.subtitle).text = if (e.videoId == nextToListen) {
                 android.text.SpannableStringBuilder(info).apply {
                     val start = length
-                    append(context.getString(R.string.podcast_next_label))
+                    if (audiobook && isNotEmpty()) append(" · ")
+                    append(context.getString(if (audiobook) R.string.audiobooks_next else R.string.podcast_next_label))
                     setSpan(android.text.style.ForegroundColorSpan(lime), start, length, 0)
                 }
             } else info
@@ -104,7 +111,7 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
             text = podcast.title
         }
         root.findViewById<ImageView>(R.id.pl_cover).apply {
-            visibility = View.VISIBLE
+            visibility = if (!audiobook || podcast.thumb != null) View.VISIBLE else View.GONE
             clipToOutline = true
             Images.load(this, podcast.thumb)
         }
@@ -145,7 +152,11 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
                 if (!fromFirst && total > 0 && first + visible >= total - 3) loadMore()
             }
         })
-        Playback.addListener { if (root.parent != null) adapter.notifyDataSetChanged() }
+        Playback.addListener {
+            if (root.parent != null) {
+                if (audiobook) refreshMarks() else adapter.notifyDataSetChanged()
+            }
+        }
         // segnato ascoltato (qui, dal player o da altrove): pallini e prossimo episodio subito aggiornati
         Shows.addListener { if (root.parent != null) refreshMarks() }
         // pagina aperta: l'eventuale notifica di nuovo episodio non serve più
@@ -221,6 +232,9 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
     /** Dopo aver segnato: bollini e "prossimo" aggiornati, senza spostare l'elenco. */
     private fun refreshMarks() {
         if (fromFirst) nextToListen = nextToListen()
+        if (audiobook && shown.any { Shows.isStarted(it.videoId) }) {
+            root.findViewById<TextView>(R.id.pl_shuffle).setText(R.string.audiobooks_listen)
+        }
         adapter.notifyDataSetChanged()
     }
 
@@ -234,6 +248,28 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
         val actions = root.findViewById<LinearLayout>(R.id.pl_actions)
         actions.visibility = View.VISIBLE
         val follow = root.findViewById<TextView>(R.id.pl_shuffle)
+        if (audiobook) {
+            follow.setText(if (newestFirst.any { Shows.isStarted(it.videoId) }) R.string.audiobooks_listen else R.string.audiobooks_start)
+            follow.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_play, 0, 0, 0)
+            follow.setOnClickListener {
+                val index = shown.indexOfFirst { it.videoId == nextToListen() }.coerceAtLeast(0)
+                Playback.playList(shown, index, source = podcast.title)
+                onPlay()
+            }
+            onRemove?.let { remove ->
+                root.findViewById<TextView>(R.id.pl_remove_audiobook).apply {
+                    visibility = View.VISIBLE
+                    setOnClickListener {
+                        android.app.AlertDialog.Builder(context)
+                            .setMessage(R.string.audiobooks_remove_confirm)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.audiobooks_remove) { _, _ -> remove() }
+                            .show()
+                    }
+                }
+            }
+            return
+        }
         fun renderFollow() {
             val on = Shows.isFollowed(podcast.browseId)
             follow.setText(if (on) R.string.podcast_following else R.string.podcast_follow)
@@ -253,7 +289,7 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
             loadAll { applyOrder(scroll) }
             return
         }
-        shown = if (fromFirst) newestFirst.reversed() else newestFirst
+        shown = if (fromFirst && !audiobook) newestFirst.reversed() else newestFirst
         nextToListen = if (fromFirst) nextToListen() else null
         updateCount()
         adapter.notifyDataSetChanged()
@@ -285,13 +321,21 @@ class PodcastView(private val root: View, page: PodcastPage, private val onPlay:
      * In ordine cronologico: quello lasciato a metà dopo l'ultimo ascoltato, o il successivo
      * all'ultimo finito; se non se n'è ascoltato nessuno, il primo.
      */
-    private fun nextToListen(): String? =
-        // in ordine cronologico: il primo non ancora ascoltato fino in fondo (quelli già sentiti
-        // si possono segnare a mano, anche tutti insieme)
-        (shown.firstOrNull { !Shows.isFinished(it.videoId) } ?: shown.lastOrNull())?.videoId
+    private fun nextToListen(): String? {
+        if (audiobook) {
+            val last = Shows.lastAudiobookChapter(podcast.browseId)
+            val index = shown.indexOfFirst { it.videoId == last }
+            if (index >= 0) {
+                if (!Shows.isFinished(shown[index].videoId)) return last
+                shown.getOrNull(index + 1)?.let { return it.videoId }
+            }
+        }
+        return (shown.firstOrNull { !Shows.isFinished(it.videoId) } ?: shown.lastOrNull())?.videoId
+    }
+
 
     private fun updateCount() {
-        val n = context.getString(R.string.podcast_episodes, newestFirst.size) + if (next != null) "+" else ""
+        val n = context.getString(if (audiobook) R.string.audiobooks_chapters else R.string.podcast_episodes, newestFirst.size) + if (next != null) "+" else ""
         count.text = listOf(podcast.author, n).filter { it.isNotBlank() }.joinToString(" • ")
     }
 

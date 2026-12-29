@@ -22,7 +22,8 @@ class Song(
 ) {
     val isSong: Boolean get() = kind == SONG
     val isRadio: Boolean get() = kind == RADIO
-    val isEpisode: Boolean get() = kind == EPISODE
+    val isEpisode: Boolean get() = kind == EPISODE || isAudiobook
+    val isAudiobook: Boolean get() = kind == AUDIOBOOK
 
     /** "Artista • Album • 3:45" */
     val subtitle: String get() = listOfNotNull(artists.ifEmpty { null }, album, duration).joinToString(" • ")
@@ -40,6 +41,7 @@ class Song(
         const val SONG = 0
         const val EPISODE = 1
         const val RADIO = 2
+        const val AUDIOBOOK = 3
         private val SIZE = Regex("=w\\d+-h\\d+")
 
         fun fromJson(o: JSONObject) = Song(

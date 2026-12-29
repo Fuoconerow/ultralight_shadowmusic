@@ -188,7 +188,18 @@ class Details(
     }
 
     /** Pagina di un podcast: intestazione, "Segui", descrizione ed episodi (gli altri arrivano scorrendo). */
-    fun openPodcast(browseId: String) {
+    fun openPodcast(browseId: String) = openSpokenAudio {
+        com.fuoconerow.shadowmusic.net.PodcastRss.load(browseId)
+    }
+
+    fun openAudiobook(onRemove: (() -> Unit)?, load: () -> com.fuoconerow.shadowmusic.net.PodcastPage) =
+        openSpokenAudio(audiobook = true, onRemove = onRemove, load = load)
+
+    private fun openSpokenAudio(
+        audiobook: Boolean = false,
+        onRemove: (() -> Unit)? = null,
+        load: () -> com.fuoconerow.shadowmusic.net.PodcastPage,
+    ) {
         val v = inflater.inflate(R.layout.playlist_view, container, false)
         push(v)
         v.findViewById<View>(R.id.pl_back).apply {
@@ -202,11 +213,13 @@ class Details(
             visibility = View.VISIBLE
         }
         Net.io.execute {
-            val page = runCatching { com.fuoconerow.shadowmusic.net.PodcastRss.load(browseId) }.getOrNull()
+            val page = runCatching(load).getOrNull()
             Net.main.post {
                 if (v.parent == null) return@post
-                if (page == null) v.findViewById<TextView>(R.id.pl_empty).setText(R.string.net_error)
-                else PodcastView(v, page, onPlay)
+                if (page == null || (audiobook && page.episodes.isEmpty())) v.findViewById<TextView>(R.id.pl_empty).setText(R.string.net_error)
+                else PodcastView(v, page, onPlay, audiobook, onRemove?.let { remove ->
+                    { remove(); onBack() }
+                })
             }
         }
     }

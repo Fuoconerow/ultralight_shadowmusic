@@ -35,6 +35,7 @@ object Images {
     private const val DISK_MAX = 20L * 1024 * 1024
     private const val DISK_TRIM_TO = 15L * 1024 * 1024
     private var dir: File? = null
+    private var resolver: android.content.ContentResolver? = null
     private var writes = 0
 
     /** In attesa di essere visibili: vista -> indirizzo (le viste non più usate spariscono da sole). */
@@ -50,6 +51,7 @@ object Images {
     private val loc = IntArray(2)
 
     fun init(activity: Activity) {
+        resolver = activity.applicationContext.contentResolver
         Net.watchNetwork(activity)
         if (dir == null) dir = File(activity.cacheDir, "img").apply { mkdirs() }
         // a ogni fotogramma (al massimo ogni 80 ms) controlla quali copertine sono entrate in vista
@@ -166,11 +168,15 @@ object Images {
             file.delete() // file rovinato
         }
         val bytes = runCatching {
-            val c = Net.open(url)
-            try {
-                c.inputStream.use { it.readBytes() }
-            } finally {
-                c.disconnect()
+            if (url.startsWith("content://")) {
+                resolver?.openInputStream(android.net.Uri.parse(url))?.use { it.readBytes() }
+            } else {
+                val c = Net.open(url)
+                try {
+                    c.inputStream.use { it.readBytes() }
+                } finally {
+                    c.disconnect()
+                }
             }
         }.getOrNull() ?: return null
         val bmp = decode(bytes) ?: return null

@@ -1,5 +1,6 @@
 package com.fuoconerow.shadowmusic.library
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.text.Editable
 import android.text.TextWatcher
@@ -18,6 +19,7 @@ import com.fuoconerow.shadowmusic.R
 import com.fuoconerow.shadowmusic.net.Images
 import com.fuoconerow.shadowmusic.net.Net
 import com.fuoconerow.shadowmusic.net.Podcast
+import com.fuoconerow.shadowmusic.net.PodcastPage
 import com.fuoconerow.shadowmusic.net.RadioBrowser
 import com.fuoconerow.shadowmusic.net.Song
 import com.fuoconerow.shadowmusic.net.YtMusic
@@ -25,7 +27,7 @@ import com.fuoconerow.shadowmusic.playback.Playback
 import com.fuoconerow.shadowmusic.ui.Grid
 
 /**
- * Scheda "Radio & Podcast": due interruttori in alto (Radio | Podcast), la ricerca e l'elenco.
+ * Scheda di radio, podcast e audiolibri con elenco per ciascuna fonte.
  * - Radio: le tue preferite, poi le più ascoltate in Italia (radio-browser.info, ~60 alla volta).
  * - Podcast: quelli che segui, poi i popolari; un podcast apre la sua pagina di episodi.
  * Le liste iniziali si scaricano solo la prima volta che la scheda viene aperta.
@@ -36,6 +38,8 @@ class ShowsScreen(
     private val onPlay: () -> Unit,
     /** Tocco su un podcast: apre la sua pagina. */
     private val onPodcastClick: (String) -> Unit,
+    onPickAudiobook: (Intent) -> Unit,
+    onOpenAudiobook: ((() -> Unit)?, () -> PodcastPage) -> Unit,
 ) {
     private val context = root.context
     private val inflater = LayoutInflater.from(context)
@@ -44,13 +48,19 @@ class ShowsScreen(
     private val progress: View = root.findViewById(R.id.show_progress)
     private val search: EditText = root.findViewById(R.id.show_search)
     private val clear: View = root.findViewById(R.id.show_clear)
-    private val tabRadio: TextView = root.findViewById(R.id.tab_radio)
-    private val tabPodcast: TextView = root.findViewById(R.id.tab_podcast)
+    private val tabRadio: View = root.findViewById(R.id.tab_radio)
+    private val tabPodcast: View = root.findViewById(R.id.tab_podcast)
+    private val tabAudiobooks: View = root.findViewById(R.id.tab_audiobooks)
+    private val searchBar: View = root.findViewById(R.id.show_search_bar)
+    private val audiobooks = AudiobooksScreen(list, onPickAudiobook, onOpenAudiobook, ::render)
     private val lime = context.getColor(R.color.lime)
     private val textColor = context.getColor(R.color.text)
     private val dim = context.getColor(R.color.text_dim)
 
-    private var podcastMode = false
+    private enum class Mode { RADIO, PODCAST, AUDIOBOOKS }
+
+    private var mode = Mode.RADIO
+    private val podcastMode get() = mode == Mode.PODCAST
     private var topStations: List<Song>? = null
     private var popular: List<Podcast>? = Shows.popular.takeIf {
         it.isNotEmpty() && System.currentTimeMillis() - Shows.popularAt < WEEK && Shows.popularKey == POPULAR.hashCode()
@@ -72,8 +82,9 @@ class ShowsScreen(
     private val history get() = if (podcastMode) podcastHistory else radioHistory
 
     init {
-        tabRadio.setOnClickListener { setMode(false) }
-        tabPodcast.setOnClickListener { setMode(true) }
+        tabRadio.setOnClickListener { setMode(Mode.RADIO) }
+        tabPodcast.setOnClickListener { setMode(Mode.PODCAST) }
+        tabAudiobooks.setOnClickListener { setMode(Mode.AUDIOBOOKS) }
         search.setOnEditorActionListener { _, actionId, event ->
             val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
             if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
@@ -108,20 +119,40 @@ class ShowsScreen(
             }
         }
         Shows.addListener { render() }
-        setMode(false)
+        setMode(Mode.RADIO)
     }
 
     /** La scheda è diventata visibile: alla prima volta scarica le liste iniziali. */
     fun onShown() = loadIfNeeded()
 
-    private fun setMode(podcast: Boolean) {
-        podcastMode = podcast
-        listOf(tabRadio to !podcast, tabPodcast to podcast).forEach { (tab, on) ->
-            tab.setBackgroundResource(if (on) R.drawable.bg_tab_on else R.drawable.bg_tab_off)
-            tab.setTextColor(if (on) textColor else dim)
-            tab.compoundDrawableTintList = ColorStateList.valueOf(if (on) lime else dim)
+    fun importAudiobook(data: Intent) {
+        setMode(Mode.AUDIOBOOKS)
+        audiobooks.addFiles(data)
+    }
+
+    private fun setMode(selected: Mode) {
+        mode = selected
+        generation++
+        showLoading(false)
+        searchBar.visibility = if (mode == Mode.AUDIOBOOKS) View.GONE else View.VISIBLE
+        if (mode == Mode.AUDIOBOOKS && search.hasFocus()) {
+            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(search.windowToken, 0)
+            search.clearFocus()
         }
-        search.setHint(if (podcast) R.string.podcast_hint else R.string.radio_hint)
+        listOf(
+            tabRadio to R.id.show_tab_radio_label,
+            tabPodcast to R.id.show_tab_podcast_label,
+            tabAudiobooks to R.id.show_tab_audiobooks_label,
+        ).forEachIndexed { index, (tab, labelId) ->
+            val on = index == mode.ordinal
+            tab.isSelected = on
+            tab.setBackgroundResource(if (on) R.drawable.bg_tab_on else R.drawable.bg_tab_off)
+            tab.findViewById<TextView>(labelId).apply {
+                setTextColor(if (on) textColor else dim)
+                compoundDrawableTintList = ColorStateList.valueOf(if (on) lime else dim)
+            }
+        }
+        search.setHint(if (podcastMode) R.string.podcast_hint else R.string.radio_hint)
         search.setText("")
         radioResults = null
         podcastResults = null
@@ -131,7 +162,7 @@ class ShowsScreen(
     }
 
     private fun loadIfNeeded() {
-        if (!podcastMode && topStations == null) {
+        if (mode == Mode.RADIO && topStations == null) {
             showLoading(true)
             Net.io.execute {
                 val r = runCatching { RadioBrowser.top() }.getOrNull()
@@ -205,14 +236,18 @@ class ShowsScreen(
     }
 
     private fun showLoading(on: Boolean) {
-        progress.visibility = if (on) View.VISIBLE else View.GONE
+        progress.visibility = if (on && mode != Mode.AUDIOBOOKS) View.VISIBLE else View.GONE
     }
 
     // ---- Disegno dell'elenco ----
 
     private fun render() {
         list.removeAllViews()
-        if (podcastMode) renderPodcasts() else renderRadio()
+        when (mode) {
+            Mode.RADIO -> renderRadio()
+            Mode.PODCAST -> renderPodcasts()
+            Mode.AUDIOBOOKS -> audiobooks.render()
+        }
     }
 
     private fun renderRadio() {

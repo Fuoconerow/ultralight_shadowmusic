@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Radio & Podcast: due interruttori in alto, la ricerca e l'elenco -->
+<!-- Selettore per radio, podcast e audiolibri -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -14,7 +14,7 @@
         android:paddingTop="14dp"
         android:text="@string/radio_title" />
 
-    <!-- Radio | Podcast -->
+    <!-- Radio | Podcast | Audiolibri -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -23,22 +23,48 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp">
 
-        <TextView
+        <FrameLayout
             android:id="@+id/tab_radio"
             style="@style/ShowTab"
-            android:drawableStart="@drawable/ic_radio"
-            android:text="@string/tab_radio_only" />
+            android:contentDescription="@string/tab_radio_only">
 
-        <TextView
+            <TextView
+                android:id="@+id/show_tab_radio_label"
+                style="@style/ShowTabLabel"
+                android:drawableStart="@drawable/ic_radio"
+                android:text="@string/tab_radio_only" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/tab_podcast"
             style="@style/ShowTab"
             android:layout_marginStart="8dp"
-            android:drawableStart="@drawable/ic_mic"
-            android:text="@string/tab_podcast" />
+            android:contentDescription="@string/tab_podcast">
+
+            <TextView
+                android:id="@+id/show_tab_podcast_label"
+                style="@style/ShowTabLabel"
+                android:drawableStart="@drawable/ic_mic"
+                android:text="@string/tab_podcast" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tab_audiobooks"
+            style="@style/ShowTab"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@string/tab_audiobooks">
+
+            <TextView
+                android:id="@+id/show_tab_audiobooks_label"
+                style="@style/ShowTabLabel"
+                android:drawableStart="@drawable/ic_book"
+                android:text="@string/tab_audiobooks" />
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Ricerca -->
     <LinearLayout
+        android:id="@+id/show_search_bar"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginStart="16dp"
