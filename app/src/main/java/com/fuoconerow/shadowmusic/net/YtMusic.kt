@@ -157,7 +157,7 @@ object YtMusic {
     /** Link diretto al file audio (AAC in MP4) e la sua dimensione in byte. */
     class AudioStream(val url: String, val size: Long)
 
-    /** Il brano non si può riprodurre (rimosso, bloccato nel paese…): inutile riprovare. */
+    /** Il brano non si può riprodurre (rimosso, accesso richiesto, blocco nel paese…). */
     class UnplayableException(message: String) : IOException(message)
 
     /**
@@ -225,7 +225,8 @@ object YtMusic {
         val ps = root.optJSONObject("playabilityStatus")
         when (val status = ps?.optString("status")) {
             "OK" -> Unit
-            "UNPLAYABLE", "ERROR" -> throw UnplayableException(ps.optString("reason").ifEmpty { status })
+            "UNPLAYABLE", "ERROR", "LOGIN_REQUIRED" ->
+                throw UnplayableException(ps.optString("reason").ifEmpty { status })
             else -> throw IOException("$status ${ps?.optString("reason").orEmpty()}") // es. client bloccato
         }
         val formats = root.optJSONObject("streamingData")?.optJSONArray("adaptiveFormats")

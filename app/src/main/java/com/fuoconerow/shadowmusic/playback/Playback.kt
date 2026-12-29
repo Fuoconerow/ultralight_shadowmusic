@@ -415,7 +415,15 @@ object Playback {
                 changed()
                 return@setOnCompletionListener
             }
-            if (index < queue.size - 1 || repeat == Repeat.ALL) next() else {
+            if (index < queue.size - 1 || repeat == Repeat.ALL) next() else if (radioSeed != null) {
+                // coda di brani simili finita (es. YouTube ne aveva dati pochi o la richiesta
+                // era fallita): se ne chiedono altri e si prosegue, come una radio infinita
+                android.util.Log.w("ShadowMusic", "fine coda radio (${queue.size} brani): ne chiedo altri")
+                state = State.LOADING
+                changed()
+                extendRadio(thenNext = true)
+            } else {
+                android.util.Log.w("ShadowMusic", "fine coda (${queue.size} brani): pausa")
                 state = State.PAUSED
                 it.seekTo(0)
                 changed()
@@ -521,7 +529,11 @@ object Playback {
         Stats.tick()
         saveEpisodePosition()
         val d = duration
-        if (d > 0 && d - position <= PREFETCH_MS) prefetchNext()
+        if (d > 0 && d - position <= PREFETCH_MS) {
+            // ultimi brani della coda automatica: se ne chiedono altri prima che finisca
+            if (radioSeed != null && index >= queue.size - 2) extendRadio(thenNext = false)
+            prefetchNext()
+        }
         Net.main.postDelayed(ticker, 1000)
     }
 
@@ -563,6 +575,38 @@ object Playback {
                 // in modalità casuale anche i nuovi brani arrivano mescolati
                 queue.addAll(if (shuffle) added.shuffled() else added)
                 unshuffled = unshuffled?.plus(added)
+                changed()
+            }
+        }
+    }
+
+    private var extending = false
+
+    /**
+     * Allunga la coda automatica con i brani simili a quello attuale.
+     * [thenNext]: la riproduzione era ferma a fine coda e riparte col primo brano aggiunto.
+     */
+    private fun extendRadio(thenNext: Boolean) {
+        val from = current ?: return
+        if (extending) return
+        extending = true
+        val token = radioSeed
+        val gen = generation
+        Net.io.execute {
+            val songs = runCatching { YtMusic.radio(from.videoId) }.getOrDefault(emptyList())
+            Net.main.post {
+                extending = false
+                if (radioSeed != token) return@post
+                val have = queue.mapTo(HashSet()) { it.videoId }
+                val added = songs.filter { have.add(it.videoId) }
+                queue.addAll(if (shuffle) added.shuffled() else added)
+                unshuffled = unshuffled?.plus(added)
+                if (thenNext && gen == generation) {
+                    if (added.isNotEmpty()) { next(); return@post }
+                    // niente da aggiungere (rete assente): si ferma come prima
+                    state = State.PAUSED
+                    player?.seekTo(0)
+                }
                 changed()
             }
         }
