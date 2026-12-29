@@ -5,3 +5,7 @@ local.properties
 .idea/
 *.iml
 .kotlin/
+
+# Chiavi private: trasferirle separatamente tra i PC, mai tramite Git.
+*.keystore
+*.jks

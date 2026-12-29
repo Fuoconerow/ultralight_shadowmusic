@@ -15,13 +15,31 @@ android {
         versionName = "1.0.1"
     }
 
+    // Conserva la firma degli APK esistenti anche compilando da un altro PC.
+    val sharedKeystore = rootProject.file("signing/original-debug.keystore")
+    if (!sharedKeystore.isFile) {
+        throw GradleException(
+            "Chiave di firma mancante: ${sharedKeystore.absolutePath}. " +
+                "Copia signing/original-debug.keystore dal PC di origine. " +
+                "Vedi README.md: non generare una nuova chiave."
+        )
+    }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = sharedKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             // Peso minimo: rimuove codice e risorse non usati
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Firma di debug per ora, così l'APK release si installa subito
+            // Stessa chiave condivisa per gli APK debug e release.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
